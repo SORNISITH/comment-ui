@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{.Config.Lang}}" data-theme="{{.Config.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Config.Title}}</title>
+<style>:root{color-scheme:var(--nz-scheme,light dark)}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html{font-size:{{.Config.Scale}}rem;background:var(--nz-bg,light-dark(#f2f2f2,#14171b))}body{margin:0}.page{max-width:46rem;margin:auto;padding:1rem;box-sizing:border-box}</style>
+</head>
+<body>
+<main class="page"><nz-comments{{if .Admin}} admin{{end}}></nz-comments></main>
+<script type="module">
+const q = new URLSearchParams(location.search), box = document.querySelector("nz-comments")
+if (q.get("topic")) box.setAttribute("topic", q.get("topic"))
+if (q.has("stars")) box.setAttribute("stars", "")
+await import({{.Base}} + "/comments.js")
+</script>
+</body>
+</html>

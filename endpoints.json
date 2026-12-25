@@ -1,0 +1,4 @@
+[
+  {"method": "GET", "path": "/comments", "label": "Comments", "description": "Comments of ?topic=post:hello.", "expect_status": 200, "expect_body": "<nz-comments"},
+  {"method": "GET", "path": "/comments/comments.js", "label": "Tag", "description": "Script of <nz-comments>.", "expect_status": 200, "expect_body": "customElements"}
+]
