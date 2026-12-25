@@ -72,5 +72,5 @@ commentui.Config{CSS: themeui.Dracula.CSS()}   // only this one
 
 ## Limits
 
-- With `Open: true` in `comment-api` new comments are visible at once and are not on the page of the owner.
-- No answers from user to user, only from the owner.
+- With `Open: true` in `comment-api` new comments are visible at once; the owner finds them under "All" and can hide them.
+- "Reply" needs a login. Answers have one level.

@@ -22,6 +22,7 @@ section{background:var(--card);border:var(--nz-border,1px solid var(--line));bor
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin-bottom:.5rem}h2{font-size:1rem;margin-right:auto}.muted,time{color:var(--muted);font-size:.8rem}
 button{font:600 .85rem/1.3 var(--font);min-height:2.25rem;padding:.35rem .8rem;border:var(--nz-border,1px solid var(--line));border-radius:var(--nz-round,0);background:var(--card);color:var(--text);cursor:pointer}button:hover{background:var(--soft)}button:disabled{opacity:.55;cursor:default}
 .primary{background:var(--pen);border-color:var(--pen);color:var(--on)}.primary:hover{background:var(--pen);filter:brightness(1.1)}
+.tab{min-height:1.9rem;padding:.15rem .6rem}.tab[aria-pressed=true]{background:var(--soft);border-color:var(--pen);color:var(--pen)}
 .small{border:0;background:none;min-height:1.5rem;padding:0 .3rem;margin:0 -.3rem 0 auto;font-size:.8rem;font-weight:400;color:var(--muted)}.small:hover{color:var(--red);background:none}
 .face{display:grid;place-items:center;flex:none;width:1.8rem;height:1.8rem;border-radius:var(--nz-round,0);font-weight:700;font-size:.72rem;background:light-dark(hsl(var(--hue) 55% 90%),hsl(var(--hue) 30% 26%));color:light-dark(hsl(var(--hue) 60% 27%),hsl(var(--hue) 70% 85%))}
 form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.25rem .4rem}
@@ -32,7 +33,7 @@ textarea{flex:1 1 11rem;min-width:0;height:2.25rem;min-height:2.25rem;max-height
 #list{margin-top:.35rem}li{display:flex;gap:.55rem;padding:.5rem 0}li+li{border-top:1px solid var(--line2)}li:last-child{padding-bottom:0}.body{flex:1;min-width:0}.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem}.who strong{overflow-wrap:anywhere}.say{white-space:pre-line;overflow-wrap:anywhere}
 .wait{font-size:.75rem;font-weight:600;background:color-mix(in srgb,var(--gold) 14%,var(--card));color:var(--gold);padding:0 .4rem}
 .reply{margin-top:.3rem;padding-left:.6rem;border-left:2px solid var(--pen)}.reply b{font-size:.8rem;color:var(--pen)}
-.do{margin-top:.4rem}
+.do{margin-top:.4rem}.body>form{margin-top:.4rem}.small+.small{margin-left:.1rem}.answers:not(:empty){margin-top:.4rem;padding-left:.6rem;border-left:2px solid var(--line2)}
 .empty{color:var(--muted);padding-top:.5rem}.more{width:100%;margin-top:.5rem}.error:not(:empty){color:var(--red);font-weight:600;padding-top:.4rem}
 @media(pointer:coarse){textarea{font-size:16px;min-height:2.75rem;padding-block:.6rem}button{min-height:2.75rem}.small{min-height:2rem}.rate label{padding:.5rem .35rem}}`
 
@@ -46,9 +47,15 @@ customElements.define("nz-comments", class extends HTMLElement {
     this.$("style").textContent = css + S.css
     this.admin = this.hasAttribute("admin")
     this.$("h2").textContent = this.$("section").ariaLabel = t(this.admin ? "New comments" : this.hasAttribute("stars") ? "Reviews" : "Comments")
+    if (this.admin) for (const all of [false, true]) {
+      const tab = button(all ? "All" : "To check", "tab", () => { this.all = all; this.tabs(); this.start() })
+      this.$("header").append(tab)
+    }
+    this.tabs()
     this.$(".empty").textContent = t(this.admin ? "Nothing to check." : "No comments yet. Write the first one.")
     this.start()
   }
+  tabs() { if (this.admin) this.$("h2").textContent = t(this.all ? "Comments" : "New comments"); this.shadowRoot.querySelectorAll(".tab").forEach((tab, i) => { tab.ariaPressed = String(!!i == !!this.all) }) }
   attributeChangedCallback() { if (this.shadowRoot) this.start() }
   start() { this.try(async () => { this.$("#list").replaceChildren(); this.$("#write").replaceChildren(); await this.load() }) }
   async api(method, path, body) {
@@ -70,14 +77,18 @@ customElements.define("nz-comments", class extends HTMLElement {
   async load(before = 0) {
     this.$(".more")?.remove()
     if (this.admin) {
-      const items = await this.api("GET", "/admin")
-      this.$("#list").replaceChildren(...items.map((c) => this.check(c)))
+      const all = !!this.all, items = await this.api("GET", all ? "/admin?all=1&before=" + before : "/admin")
+      if (all != !!this.all) return
+      if (!before) this.$("#list").replaceChildren()
+      this.$("#list").append(...items.map((c) => this.check(c)))
+      if (all && items.length >= 100) this.$("section").append(button("Show more", "more", (e) => this.try(() => this.load(items.at(-1).created_at), e.currentTarget)))
       return this.count()
     }
     const topic = this.getAttribute("topic")
     if (!topic) throw new Error("The topic is missing: <nz-comments topic=\"post:hello\">")
     const data = await this.api("GET", "?" + new URLSearchParams({ topic, before }))
     if (topic != this.getAttribute("topic")) return
+    this.mine = new Set(data.mine); this.signedIn = data.signed_in
     if (!before) this.compose(data.signed_in)
     this.$("#sum").replaceChildren(...data.stars.count ? [make("b", data.stars.average.toFixed(1)), " ", five(data.stars.average), " ", make("span", `(${data.stars.count})`, "muted")] : [])
     this.$("#list").append(...data.items.map((c) => this.item(c, data.mine.includes(c.id))))
@@ -119,23 +130,50 @@ customElements.define("nz-comments", class extends HTMLElement {
     const li = make("li"), body = make("div", null, "body"), who = make("div", null, "who"), time = make("time", ago(c.created_at))
     time.dateTime = new Date(c.created_at).toISOString()
     who.append(make("strong", c.name), time)
-    if (!c.approved && !this.admin) who.append(make("span", t("Waiting for the owner"), "wait"))
+    if (!c.approved && (!this.admin || this.all)) who.append(make("span", t("Waiting for the owner"), "wait"))
     body.append(who)
     if (c.stars) who.append(five(c.stars))
     if (c.text) body.append(make("p", c.text, "say"))
     if (c.reply) { const reply = make("div", null, "reply"); reply.append(make("b", t("Answer of the owner")), make("p", c.reply, "say")); body.append(reply) }
     if (mine) who.append(button("Delete", "small", (e) => { if (confirm(t("Delete this comment?"))) this.try(async () => { await this.api("DELETE", "/" + c.id); li.remove(); this.count() }, e.currentTarget) }))
     li.append(face(c.name), body)
+    // answers: under the comment, a new one goes to the end.
+    if (!c.parent && !this.admin) {
+      const list = make("ul", null, "answers")
+      list.append(...(c.answers || []).map((a) => this.item(a, this.mine.has(a.id))))
+      if (c.approved && this.signedIn) {
+        const reply = button("Reply", "small", () => {
+          const open = body.querySelector("form")
+          if (open) return open.remove()
+          const form = make("form"), text = make("textarea"), send = make("button", t("Reply"), "primary")
+          text.placeholder = text.ariaLabel = t("Write a reply"); text.rows = 1; text.required = true
+          form.append(text, send)
+          form.onsubmit = (event) => {
+            event.preventDefault()
+            if (!send.disabled) this.try(async () => { list.append(this.item(await this.api("POST", "", { parent: c.id, text: text.value }), true)); form.remove() }, send)
+          }
+          list.before(form); text.focus()
+        })
+        who.append(reply)
+      }
+      body.append(list)
+    }
     return li
   }
   check(c) {
-    const li = this.item(c), body = li.querySelector(".body"), form = make("form", null, "do"), reply = make("textarea"), ok = make("button", t("Show it"), "primary")
+    const li = this.item(c), body = li.querySelector(".body"), form = make("form", null, "do"), reply = make("textarea"), ok = make("button", t(c.approved ? "Save" : "Show it"), "primary")
     body.querySelector(".who").append(make("span", c.topic, "muted"))
     reply.rows = 1
     reply.placeholder = reply.ariaLabel = t("Answer, if you want")
     const remove = button("Delete", "", (e) => { if (confirm(t("Delete this comment?"))) this.try(async () => { await this.api("DELETE", "/admin/" + c.id); li.remove(); this.count() }, e.currentTarget) })
-    form.append(reply, ok, remove)
-    form.onsubmit = (event) => { event.preventDefault(); this.try(async () => { await this.api("PUT", "/admin/" + c.id, { approved: true, reply: reply.value }); li.remove(); this.count() }, ok) }
+    const save = (approved, off) => this.try(async () => {
+      const now = await this.api("PUT", "/admin/" + c.id, { approved, reply: reply.value })
+      if (this.all) return li.replaceWith(this.check(now))
+      li.remove(); this.count()
+    }, off)
+    reply.value = c.reply
+    form.append(reply, ok, ...c.approved ? [button("Hide", "", (e) => save(false, e.currentTarget))] : [], remove)
+    form.onsubmit = (event) => { event.preventDefault(); save(true, ok) }
     body.append(form)
     return li
   }
