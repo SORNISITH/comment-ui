@@ -15,7 +15,7 @@ func TestPages(t *testing.T) {
 		if err := New(Config{Title: "<b>Sok", Texts: map[string]string{"Post": "</script>"}}).Mount(r.Group("/x"), "/api/comments", "/login", admin); err != nil {
 			t.Fatal(err)
 		}
-		for path, want := range map[string]string{"/x/comments": "<nz-comments>", "/x/comments/admin": "<nz-comments admin>", "/x/comments/comments.js": `const S = {"api":"/x/api/comments"`} {
+		for path, want := range map[string]string{"/x/comments": `<nz-comments part="comments">`, "/x/comments/admin": `<nz-comments part="comments" admin>`, "/x/comments/comments.js": `const S = {"api":"/x/api/comments"`} {
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 			body := w.Body.String()
