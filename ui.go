@@ -9,16 +9,20 @@ package commentui
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
+	"maps"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 )
+
+//go:embed web/*.json
+var words embed.FS
 
 //go:embed web/page.html
 var pageHTML string
@@ -35,7 +39,7 @@ type Config struct {
 	Theme  string            // "auto" (default) | "light" | "dark"
 	Scale  float64           // 1 (default), 1.25 is bigger
 	CSS    string            // ":host{--pen:#7a1f3d}", inside <nz-comments>
-	Lang   string            // "en" (default)
+	Lang   string            // "en" (default) | "km" | "vi" | "zh"
 	Texts  map[string]string // {"Post": "ផ្ញើ"}, English text -> your text
 }
 
@@ -75,7 +79,20 @@ func (m *Module) Mount(router gin.IRouter, api, login string, admin bool) error 
 	if group, ok := router.(interface{ BasePath() string }); ok {
 		base = strings.TrimRight(group.BasePath(), "/")
 	}
-	settings, err := json.Marshal(map[string]any{"api": base + api, "login": login, "lang": c.Lang, "texts": c.Texts, "css": c.CSS})
+	texts := map[string]string{}
+	if c.Lang != "en" {
+		source, err := words.ReadFile("web/" + c.Lang + ".json")
+		if err == nil {
+			err = json.Unmarshal(source, &texts)
+		} else if len(c.Texts) > 0 { // a language with only your own texts
+			err = nil
+		}
+		if err != nil {
+			return fmt.Errorf("comment-ui: Lang %q: %w", c.Lang, err)
+		}
+	}
+	maps.Copy(texts, c.Texts)
+	settings, err := json.Marshal(map[string]any{"api": base + api, "login": login, "lang": c.Lang, "texts": texts, "css": c.CSS})
 	if err != nil {
 		return fmt.Errorf("comment-ui: %w", err)
 	}

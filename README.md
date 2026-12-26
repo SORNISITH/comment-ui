@@ -34,7 +34,7 @@ layoutui.Item{UI: "/comments?topic=post:hello", Col: 9, Width: 4}
 | `Theme` | `string` | `"auto"`, `"light"`, `"dark"`; the tag follows `color-scheme` of your page |
 | `Scale` | `float64` | `1`; `0.5` to `3`, for the pages |
 | `CSS` | `string` | none; added inside the tag |
-| `Lang` | `string` | `"en"` |
+| `Lang` | `string` | `"en"`, `"km"`, `"vi"`, `"zh"` |
 | `Texts` | `map[string]string` | none; English text -> your text |
 
 ## Custom
