@@ -69,6 +69,7 @@ commentui.Config{CSS: themeui.Dracula.CSS()}   // only this one
 | `GET` | `/comments?topic=post:hello` | comments, `&stars=1` for reviews |
 | `GET` | `/comments/admin` | page of the owner, only with `Admin` in `comment-api` |
 | `GET` | `/comments/comments.js` | `<nz-comments>` |
+| `GET` | `/comments/page.js` | script of the page |
 
 ## Limits
 

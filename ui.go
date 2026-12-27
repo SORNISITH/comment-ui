@@ -27,6 +27,9 @@ var words embed.FS
 //go:embed web/page.html
 var pageHTML string
 
+//go:embed web/page.js
+var pageScript []byte
+
 //go:embed web/comments.js
 var script []byte
 
@@ -97,11 +100,13 @@ func (m *Module) Mount(router gin.IRouter, api, login string, admin bool) error 
 		return fmt.Errorf("comment-ui: %w", err)
 	}
 	code := append(append([]byte("const S = "), settings...), append([]byte(";\n"), script...)...)
-	router.GET(c.Prefix+"/comments.js", func(g *gin.Context) {
-		g.Header("Cache-Control", "no-cache")
-		g.Header("X-Content-Type-Options", "nosniff")
-		g.Data(http.StatusOK, "text/javascript; charset=utf-8", code)
-	})
+	for name, data := range map[string][]byte{"/comments.js": code, "/page.js": pageScript} {
+		router.GET(c.Prefix+name, func(g *gin.Context) {
+			g.Header("Cache-Control", "no-cache")
+			g.Header("X-Content-Type-Options", "nosniff")
+			g.Data(http.StatusOK, "text/javascript; charset=utf-8", data)
+		})
+	}
 	pages := map[string]bool{"": false}
 	if admin {
 		pages["/admin"] = true

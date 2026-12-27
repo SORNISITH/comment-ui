@@ -8,11 +8,6 @@
 </head>
 <body>
 <main class="page"><nz-comments part="comments"{{if .Admin}} admin{{end}}></nz-comments></main>
-<script type="module">
-const q = new URLSearchParams(location.search), box = document.querySelector("nz-comments")
-if (q.get("topic")) box.setAttribute("topic", q.get("topic"))
-if (q.has("stars")) box.setAttribute("stars", "")
-await import({{.Base}} + "/comments.js")
-</script>
+<script type="module" src="{{.Base}}/page.js"></script>
 </body>
 </html>
