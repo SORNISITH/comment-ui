@@ -1,5 +1,7 @@
 # comment-ui: Comments and reviews for every page for Go
 
+**[Example](https://sornisith.github.io/example/comment-ui)**
+
 Modern comments and star reviews as a page, a card or one HTML tag in your own page. The owner gets a page to check and answer them. It is the default UI of `comment-api`.
 
 ![comment-ui](screenshot.png)
