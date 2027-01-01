@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Config.Title}}</title>
 <style>:root{color-scheme:var(--nz-scheme,light dark)}[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}html{font-size:{{.Config.Scale}}rem;background:var(--nz-bg,light-dark(#f2f2f2,#14171b))}body{margin:0}.page{max-width:46rem;margin:auto;padding:1rem;box-sizing:border-box}</style>
+<link rel="expect" href="#all" blocking="render">
 </head>
 <body>
 <main class="page"><nz-comments part="comments"{{if .Admin}} admin{{end}}></nz-comments></main>
 <script type="module" src="{{.Base}}/page.js"></script>
-</body>
+<i id="all" hidden></i></body>
 </html>

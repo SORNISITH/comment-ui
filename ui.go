@@ -102,7 +102,7 @@ func (m *Module) Mount(router gin.IRouter, api, login string, admin bool) error 
 	code := append(append([]byte("const S = "), settings...), append([]byte(";\n"), script...)...)
 	for name, data := range map[string][]byte{"/comments.js": code, "/page.js": pageScript} {
 		router.GET(c.Prefix+name, func(g *gin.Context) {
-			g.Header("Cache-Control", "no-cache")
+			g.Header("Cache-Control", "max-age=60, stale-while-revalidate=86400") // the old file at once, the new one next time
 			g.Header("X-Content-Type-Options", "nosniff")
 			g.Data(http.StatusOK, "text/javascript; charset=utf-8", data)
 		})
