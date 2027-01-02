@@ -34,7 +34,7 @@ textarea{flex:1 1 11rem;min-width:0;height:2.25rem;min-height:2.25rem;max-height
 .wait{font-size:.75rem;font-weight:600;background:color-mix(in srgb,var(--gold) 14%,var(--card));color:var(--gold);padding:0 .4rem}
 .reply{margin-top:.3rem;padding-left:.6rem;border-left:2px solid var(--pen)}.reply b{font-size:.8rem;color:var(--pen)}
 .do{margin-top:.4rem}.body>form{margin-top:.4rem}.small+.small{margin-left:.1rem}.answers:not(:empty){margin-top:.4rem;padding-left:.6rem;border-left:2px solid var(--line2)}
-.brief header{margin:0;align-items:center}.brief #list:empty{margin:0}.brief #list.short>li:nth-child(n+3){display:none}@media(min-width:48rem){.brief #list.short{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem}.brief #list.short>li{border:0}}.brief .short .say{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.brief .empty{padding:0}.brief :is(header button){min-height:2rem;padding:.2rem .7rem}.brief #write>*{margin-top:.6rem}
+.brief header{position:relative;flex-wrap:nowrap;margin:0;align-items:center;min-height:2rem}.brief h2{margin:0}.brief .fold{border:0;background:none;padding:0;min-height:0;font:inherit}.brief .fold::after{content:"";position:absolute;inset:-.75rem -.85rem}.brief #sum{white-space:nowrap}.brief .ask{position:relative;min-height:2rem;padding:.2rem .7rem}.brief .arrow{order:9;flex:none;width:.55rem;height:.55rem;margin:0 .3rem .25rem auto;border:solid var(--muted);border-width:0 2px 2px 0;rotate:45deg}.brief.open .arrow{rotate:225deg;margin-bottom:-.25rem}.brief:not(.open)>:not(header,.error),.brief:not(.open) .ask{display:none}.brief #write>*{margin-top:.6rem}
 .empty{color:var(--muted);padding-top:.5rem}.more{width:100%;margin-top:.5rem}.error:not(:empty){color:var(--red);font-weight:600;padding-top:.4rem}
 @media(pointer:coarse){textarea{font-size:16px;min-height:2.75rem;padding-block:.6rem}button{min-height:2.75rem}.small{min-height:2rem}.rate label{padding:.5rem .35rem}}`
 
@@ -48,6 +48,11 @@ customElements.define("nz-comments", class extends HTMLElement {
     this.$("style").textContent = css + S.css
     this.admin = this.hasAttribute("admin"); this.brief = this.hasAttribute("compact"); this.$("section").classList.toggle("brief", this.brief)
     this.$("h2").textContent = this.$("section").ariaLabel = t(this.admin ? "New comments" : this.hasAttribute("stars") ? "Reviews" : "Comments")
+    if (this.brief) { // one line, a click opens it
+      const fold = button(this.$("h2").textContent, "fold", () => show()), show = (on) => { fold.ariaExpanded = String(this.$("section").classList.toggle("open", on)) }
+      const asked = () => { if (location.hash.length > 1 && document.getElementById(location.hash.slice(1))?.contains(this)) show(true) } // a link to the reviews
+      show(false); addEventListener("hashchange", asked); asked(); this.$("h2").replaceChildren(fold); this.$("header").append(make("i", null, "arrow"))
+    }
     if (this.admin) for (const all of [false, true]) {
       const tab = button(all ? "All" : "To check", "tab", () => { this.all = all; this.tabs(); this.start() })
       this.$("header").append(tab)
@@ -94,14 +99,9 @@ customElements.define("nz-comments", class extends HTMLElement {
     if (data.blocked) this.$("section").append(button("Show blocked people again", "small again", (e) => this.try(async () => { await this.api("DELETE", "/blocks"); this.start() }, e.currentTarget)))
     if (!before && !data.own) this.brief ? this.ask(data.signed_in) : this.compose(data.signed_in)
     if (data.own) this.$(".empty").textContent = t("No comments yet.")
-    this.$("#sum").replaceChildren(...data.stars.count ? [make("b", data.stars.average.toFixed(1)), " ", five(data.stars.average), " ", make("span", `(${data.stars.count})`, "muted")] : [])
+    this.$("#sum").replaceChildren(...data.stars.count ? [make("b", data.stars.average.toFixed(1)), " ", five(data.stars.average), " ", make("span", `(${data.stars.count})`, "muted")] : this.brief ? [make("span", "(0)", "muted")] : [])
     this.$("#list").append(...data.items.map((c) => this.item(c, data.mine.includes(c.id))))
-    if (this.brief && !before && data.items.length > 2) {
-      const all = button("Show all", "", () => { this.$("#list").classList.remove("short"); all.remove(); const more = this.$(".more"); if (more) more.hidden = false })
-      this.$("#list").classList.add("short"); this.$("header .all")?.remove(); all.classList.add("all"); this.$("header").append(all)
-    }
     if (data.items.length >= 30) this.$("section").append(button("Show more", "more", (e) => this.try(() => this.load(data.items.at(-1).created_at), e.currentTarget)))
-    if (this.$(".short") && this.$(".more")) this.$(".more").hidden = true
     this.count()
   }
   count() { this.$(".empty").hidden = this.$("#list").children.length > 0 }
