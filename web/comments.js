@@ -89,7 +89,9 @@ customElements.define("nz-comments", class extends HTMLElement {
     if (!topic) throw new Error("The topic is missing: <nz-comments topic=\"post:hello\">")
     const data = await this.api("GET", "?" + new URLSearchParams({ topic, before }))
     if (topic != this.getAttribute("topic")) return
-    this.mine = new Set(data.mine); this.signedIn = data.signed_in
+    this.mine = new Set(data.mine); this.signedIn = data.signed_in; this.report = data.report
+    this.$(".again")?.remove()
+    if (data.blocked) this.$("section").append(button("Show blocked people again", "small again", (e) => this.try(async () => { await this.api("DELETE", "/blocks"); this.start() }, e.currentTarget)))
     if (!before && !data.own) this.brief ? this.ask(data.signed_in) : this.compose(data.signed_in)
     if (data.own) this.$(".empty").textContent = t("No comments yet.")
     this.$("#sum").replaceChildren(...data.stars.count ? [make("b", data.stars.average.toFixed(1)), " ", five(data.stars.average), " ", make("span", `(${data.stars.count})`, "muted")] : [])
@@ -149,6 +151,10 @@ customElements.define("nz-comments", class extends HTMLElement {
     if (c.text) body.append(make("p", c.text, "say"))
     if (c.reply) { const reply = make("div", null, "reply"); reply.append(make("b", t("Answer of the owner")), make("p", c.reply, "say")); body.append(reply) }
     if (mine) who.append(button("Delete", "small", (e) => { if (confirm(t("Delete this comment?"))) this.try(async () => { await this.api("DELETE", "/" + c.id); li.remove(); this.count() }, e.currentTarget) }))
+    else if (this.signedIn && !this.admin) {
+      if (this.report) who.append(button("Report", "small", (e) => { const b = e.currentTarget, reason = prompt(t("What is wrong here?")); if (reason?.trim()) this.try(async () => { await this.api("POST", "/" + c.id + "/report", { reason }); b.replaceWith(make("span", t("Thank you. We look at it."), "muted")) }) }))
+      who.append(button("Block", "small", (e) => { if (confirm(t("You do not see the comments of this person any more. Block?"))) this.try(async () => { await this.api("POST", "/" + c.id + "/block"); this.start() }, e.currentTarget) }))
+    }
     li.append(face(c.name), body)
     // answers: under the comment, a new one goes to the end.
     if (!c.parent && !this.admin) {

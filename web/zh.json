@@ -29,5 +29,11 @@
   "Please sign in.": "请登录。",
   "Write a review": "写评价",
   "Show all": "查看全部",
-  "No comments yet.": "还没有评论。"
+  "No comments yet.": "还没有评论。",
+  "Report": "举报",
+  "Block": "屏蔽",
+  "What is wrong here?": "这里有什么问题？",
+  "Thank you. We look at it.": "谢谢。我们会查看。",
+  "You do not see the comments of this person any more. Block?": "您将不再看到此人的评论。要屏蔽吗？",
+  "Show blocked people again": "重新显示已屏蔽的人"
 }
