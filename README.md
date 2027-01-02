@@ -19,6 +19,7 @@ In your own page:
 <script type="module" src="/comments/comments.js"></script>
 <nz-comments topic="post:hello"></nz-comments>
 <nz-comments topic="product:42" stars></nz-comments>
+<nz-comments topic="shop:7" stars compact></nz-comments> <!-- the 2 newest, buttons "Show all" and "Write a review" -->
 ```
 
 As a card beside other UIs, with `layout-ui`:

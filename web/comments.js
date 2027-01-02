@@ -34,6 +34,7 @@ textarea{flex:1 1 11rem;min-width:0;height:2.25rem;min-height:2.25rem;max-height
 .wait{font-size:.75rem;font-weight:600;background:color-mix(in srgb,var(--gold) 14%,var(--card));color:var(--gold);padding:0 .4rem}
 .reply{margin-top:.3rem;padding-left:.6rem;border-left:2px solid var(--pen)}.reply b{font-size:.8rem;color:var(--pen)}
 .do{margin-top:.4rem}.body>form{margin-top:.4rem}.small+.small{margin-left:.1rem}.answers:not(:empty){margin-top:.4rem;padding-left:.6rem;border-left:2px solid var(--line2)}
+.brief header{margin:0;align-items:center}.brief #list:empty{margin:0}.brief #list.short>li:nth-child(n+3){display:none}@media(min-width:48rem){.brief #list.short{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem}.brief #list.short>li{border:0}}.brief .short .say{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.brief .empty{padding:0}.brief :is(header button){min-height:2rem;padding:.2rem .7rem}.brief #write>*{margin-top:.6rem}
 .empty{color:var(--muted);padding-top:.5rem}.more{width:100%;margin-top:.5rem}.error:not(:empty){color:var(--red);font-weight:600;padding-top:.4rem}
 @media(pointer:coarse){textarea{font-size:16px;min-height:2.75rem;padding-block:.6rem}button{min-height:2.75rem}.small{min-height:2rem}.rate label{padding:.5rem .35rem}}`
 
@@ -45,7 +46,7 @@ customElements.define("nz-comments", class extends HTMLElement {
     root.innerHTML = `<style></style><section aria-label="Comments"><header><h2></h2><span id="sum"></span></header><div id="write"></div><p class="error" role="alert"></p><ul id="list"></ul><p class="empty" hidden></p></section>`
     this.$ = (q) => root.querySelector(q)
     this.$("style").textContent = css + S.css
-    this.admin = this.hasAttribute("admin")
+    this.admin = this.hasAttribute("admin"); this.brief = this.hasAttribute("compact"); this.$("section").classList.toggle("brief", this.brief)
     this.$("h2").textContent = this.$("section").ariaLabel = t(this.admin ? "New comments" : this.hasAttribute("stars") ? "Reviews" : "Comments")
     if (this.admin) for (const all of [false, true]) {
       const tab = button(all ? "All" : "To check", "tab", () => { this.all = all; this.tabs(); this.start() })
@@ -89,13 +90,25 @@ customElements.define("nz-comments", class extends HTMLElement {
     const data = await this.api("GET", "?" + new URLSearchParams({ topic, before }))
     if (topic != this.getAttribute("topic")) return
     this.mine = new Set(data.mine); this.signedIn = data.signed_in
-    if (!before) this.compose(data.signed_in)
+    if (!before && !data.own) this.brief ? this.ask(data.signed_in) : this.compose(data.signed_in)
+    if (data.own) this.$(".empty").textContent = t("No comments yet.")
     this.$("#sum").replaceChildren(...data.stars.count ? [make("b", data.stars.average.toFixed(1)), " ", five(data.stars.average), " ", make("span", `(${data.stars.count})`, "muted")] : [])
     this.$("#list").append(...data.items.map((c) => this.item(c, data.mine.includes(c.id))))
+    if (this.brief && !before && data.items.length > 2) {
+      const all = button("Show all", "", () => { this.$("#list").classList.remove("short"); all.remove(); const more = this.$(".more"); if (more) more.hidden = false })
+      this.$("#list").classList.add("short"); this.$("header .all")?.remove(); all.classList.add("all"); this.$("header").append(all)
+    }
     if (data.items.length >= 30) this.$("section").append(button("Show more", "more", (e) => this.try(() => this.load(data.items.at(-1).created_at), e.currentTarget)))
+    if (this.$(".short") && this.$(".more")) this.$(".more").hidden = true
     this.count()
   }
   count() { this.$(".empty").hidden = this.$("#list").children.length > 0 }
+  // ask: with "compact" the form opens after a click.
+  ask(signedIn) {
+    this.$("header .ask")?.remove()
+    const open = button("Write a review", "ask", () => { if (!signedIn && S.login) { location.href = S.login; return } open.remove(); this.compose(signedIn); this.$("#write textarea")?.focus() })
+    this.$("header").append(open)
+  }
   compose(signedIn) {
     if (!signedIn) {
       const box = make("div", null, "sign")
